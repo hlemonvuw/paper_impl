@@ -3,3 +3,9 @@ venv*
 data/*
 *.pt
 scratch.txt
+*.txt 
+*images
+*labels
+launch.json 
+*.gz
+*-ubyte
