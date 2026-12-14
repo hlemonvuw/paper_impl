@@ -28,7 +28,6 @@ class Net(nn.Module):
         x = self.pool(F.relu(self.conv2(x)))
         x = torch.flatten(x, 1)
         x = F.relu(self.fc1(x))
-        # x = F.relu(self.fc2(x))
         return self.fc2(x)
 
 
@@ -46,7 +45,37 @@ def apply_transforms(batch):
     return batch
 
 
-def load_data(partition_id: int, num_partitions: int, batch_size: int):
+def sort_data(train_mnist, device):
+    shard_size = 200
+    #TODO fixme, train_mnist.targets does not exist
+    sorted_indices = torch.argsort(train_mnist.targets)
+    train_mnist.data = train_mnist.data[sorted_indices]
+    train_mnist.targets = train_mnist.targets[sorted_indices]
+
+    train_mnist.data = train_mnist.data.to(device)
+    train_mnist.targets = train_mnist.targets.to(device)
+
+
+    x_shards = np.array_split(train_mnist.data.to(device=device), shard_size)
+    y_shards = np.array_split(train_mnist.targets.to(device=device), shard_size)
+
+    print('Length per shard:', len(train_mnist.data) // len(x_shards))
+    print('Number of shards', len(x_shards))
+
+    dict_client = dict()
+    num_total_clients = 100
+
+    shard_len = len(train_mnist.data.to(device=device)) // len(x_shards)
+    shard_index = [i for i in range(shard_size)]
+
+    for client_index in range(num_total_clients):
+        selected_shard_index = np.random.choice(a=shard_index, size=2, replace=False)
+        for i in selected_shard_index:
+            dict_client[client_index] = x_shards[i], y_shards[i]
+
+    print('Number of items in client 33: ', len(dict_client[33]))
+
+def load_data(partition_id: int, num_partitions: int, batch_size: int, device):
     """Load partition MNIST data."""
     # Only initialize `FederatedDataset` once
     global fds
@@ -61,10 +90,14 @@ def load_data(partition_id: int, num_partitions: int, batch_size: int):
     partition_train_test = partition.train_test_split(test_size=0.2, seed=42)
     # Construct dataloaders
     partition_train_test = partition_train_test.with_transform(apply_transforms)
+
+    sort_data(partition_train_test, device)
+
     trainloader = DataLoader(
         partition_train_test["train"], batch_size=batch_size, shuffle=True
     )
     testloader = DataLoader(partition_train_test["test"], batch_size=batch_size)
+
     return trainloader, testloader
 
 
