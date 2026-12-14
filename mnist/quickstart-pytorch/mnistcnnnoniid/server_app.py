@@ -1,5 +1,8 @@
 """pytorchexample: A Flower / PyTorch app."""
-
+import debugpy
+debugpy.listen(5678)
+print("Waiting for debugger to attach on port 5678...")
+debugpy.wait_for_client() 
 import torch
 from flwr.app import ArrayRecord, ConfigRecord, Context, MetricRecord
 from flwr.serverapp import Grid, ServerApp
@@ -14,9 +17,13 @@ app = ServerApp()
 @app.main()
 def main(grid: Grid, context: Context) -> None:
     """Main entry point for the ServerApp."""
+    device = torch.device(torch.accelerator.current_accelerator()
+                        .type if torch.accelerator.is_available() else 'cpu')
+    print(device, 'device detected')
 
     # Read run config
     fraction_evaluate: float = context.run_config["fraction-evaluate"]
+    fraction_train: float = context.run_config["fraction-train"]
     num_rounds: int = context.run_config["num-server-rounds"]
     lr: float = context.run_config["learning-rate"]
 
@@ -25,7 +32,7 @@ def main(grid: Grid, context: Context) -> None:
     arrays = ArrayRecord(global_model.state_dict())
 
     # Initialize FedAvg strategy
-    strategy = FedAvg(fraction_evaluate=fraction_evaluate)
+    strategy = FedAvg(fraction_evaluate=fraction_evaluate, fraction_train=fraction_train)
 
     # Start strategy, run FedAvg for `num_rounds`
     result = strategy.start(
