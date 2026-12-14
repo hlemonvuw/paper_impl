@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "mnist-cnn-noniid"
+name = "mnistcnnnoniid"
 version = "1.1.13"
 description = "Federated Learning with PyTorch and Flower (Quickstart Example)"
 license = {file = "LICENSE"}
@@ -28,8 +28,9 @@ clientapp = "mnistcnnnoniid.client_app:app"
 
 [tool.flwr.app.config]
 num-server-rounds = 3
-fraction-evaluate = 1.0
-local-epochs = 1
-learning-rate = 0.1
+fraction-evaluate = 0.30
+fraction-train = 0.5
+local-epochs = 3
+learning-rate = 0.2
 batch-size = 32
-save-model = false
+save-model = true
