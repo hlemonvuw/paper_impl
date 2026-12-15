@@ -33,4 +33,4 @@ fraction-train = 0.5
 local-epochs = 3
 learning-rate = 0.2
 batch-size = 32
-save-model = true
+save-model = false

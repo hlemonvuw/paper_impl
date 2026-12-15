@@ -1,8 +1,9 @@
 """pytorchexample: A Flower / PyTorch app."""
-import debugpy
-debugpy.listen(5678)
-print("Waiting for debugger to attach on port 5678...")
-debugpy.wait_for_client() 
+# debug flwr
+# import debugpy
+# debugpy.listen(5678)
+# print("Waiting for debugger to attach on port 5678...")
+# debugpy.wait_for_client() 
 import torch
 from flwr.app import ArrayRecord, ConfigRecord, Context, MetricRecord
 from flwr.serverapp import Grid, ServerApp
