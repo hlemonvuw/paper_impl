@@ -1,5 +1,8 @@
 """pytorchexample: A Flower / PyTorch app."""
-
+import debugpy
+debugpy.listen(5678)
+print("Waiting for debugger to attach on port 5678...")
+debugpy.wait_for_client() 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -48,16 +51,16 @@ def apply_transforms(batch):
 def sort_data(train_mnist, device):
     shard_size = 200
     #TODO fixme, train_mnist.targets does not exist
-    sorted_indices = torch.argsort(train_mnist.targets)
-    train_mnist.data = train_mnist.data[sorted_indices]
-    train_mnist.targets = train_mnist.targets[sorted_indices]
+    sorted_indices = torch.argsort(train_mnist)
+    train_mnist.data = train_mnist[sorted_indices]
+    train_mnist.targets = train_mnist[sorted_indices]
 
-    train_mnist.data = train_mnist.data.to(device)
-    train_mnist.targets = train_mnist.targets.to(device)
+    train_mnist.data = train_mnist.to(device)
+    train_mnist.targets = train_mnist.to(device)
 
 
-    x_shards = np.array_split(train_mnist.data.to(device=device), shard_size)
-    y_shards = np.array_split(train_mnist.targets.to(device=device), shard_size)
+    x_shards = np.array_split(train_mnist.to(device=device), shard_size)
+    y_shards = np.array_split(train_mnist.to(device=device), shard_size)
 
     print('Length per shard:', len(train_mnist.data) // len(x_shards))
     print('Number of shards', len(x_shards))
@@ -65,7 +68,7 @@ def sort_data(train_mnist, device):
     dict_client = dict()
     num_total_clients = 100
 
-    shard_len = len(train_mnist.data.to(device=device)) // len(x_shards)
+    shard_len = len(train_mnist.to(device=device)) // len(x_shards)
     shard_index = [i for i in range(shard_size)]
 
     for client_index in range(num_total_clients):
