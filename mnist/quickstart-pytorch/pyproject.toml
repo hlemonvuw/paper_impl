@@ -32,5 +32,6 @@ fraction-evaluate = 0.30
 fraction-train = 0.5
 local-epochs = 3
 learning-rate = 0.2
-batch-size = 32
+batch-size = 2
 save-model = false
+num-partitions = 600

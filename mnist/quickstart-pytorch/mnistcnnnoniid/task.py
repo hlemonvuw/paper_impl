@@ -1,18 +1,27 @@
 """pytorchexample: A Flower / PyTorch app."""
-import debugpy
-debugpy.listen(5678)
-print("Waiting for debugger to attach on port 5678...")
-debugpy.wait_for_client() 
+import os
+# try with dotenv
+from dotenv import load_dotenv
+load_dotenv()
+
+# if os.getenv("DEBUG_RAY_WORKERS") == "1":
+#     import debugpy
+#     debugpy.connect(5678)
+#     print("Waiting for debugger to attach on port 5678...")
+#     debugpy.wait_for_client() 
+#     print(f"Worker {os.getpid*()} debugger attached")
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from datasets import load_dataset
 from flwr_datasets import FederatedDataset
-from flwr_datasets.partitioner import IidPartitioner
+from flwr_datasets.partitioner import IidPartitioner, ShardPartitioner, PathologicalPartitioner
 from torch.utils.data import DataLoader
 from torchvision.transforms import Compose, Normalize, ToTensor, v2
 import matplotlib as plt
 import numpy as np 
+
 
 class Net(nn.Module):
     """Model (simple CNN adapted from 'PyTorch: A 60 Minute Blitz')"""
@@ -48,42 +57,45 @@ def apply_transforms(batch):
     return batch
 
 
-def sort_data(train_mnist, device):
-    shard_size = 200
-    #TODO fixme, train_mnist.targets does not exist
-    sorted_indices = torch.argsort(train_mnist)
-    train_mnist.data = train_mnist[sorted_indices]
-    train_mnist.targets = train_mnist[sorted_indices]
+# def sort_data(train_mnist, device):
+#     shard_size = 200
+#     #TODO fixme, train_mnist.targets does not exist
+#     sorted_indices = torch.argsort(train_mnist.data)
+#     train_mnist.data = train_mnist[sorted_indices]
+#     train_mnist.targets = train_mnist[sorted_indices]
 
-    train_mnist.data = train_mnist.to(device)
-    train_mnist.targets = train_mnist.to(device)
+#     train_mnist.data = train_mnist.to(device)
+#     train_mnist.targets = train_mnist.to(device)
 
 
-    x_shards = np.array_split(train_mnist.to(device=device), shard_size)
-    y_shards = np.array_split(train_mnist.to(device=device), shard_size)
+#     x_shards = np.array_split(train_mnist.to(device=device), shard_size)
+#     y_shards = np.array_split(train_mnist.to(device=device), shard_size)
 
-    print('Length per shard:', len(train_mnist.data) // len(x_shards))
-    print('Number of shards', len(x_shards))
+#     print('Length per shard:', len(train_mnist.data) // len(x_shards))
+#     print('Number of shards', len(x_shards))
 
-    dict_client = dict()
-    num_total_clients = 100
+#     dict_client = dict()
+#     num_total_clients = 100
 
-    shard_len = len(train_mnist.to(device=device)) // len(x_shards)
-    shard_index = [i for i in range(shard_size)]
+#     shard_len = len(train_mnist.to(device=device)) // len(x_shards)
+#     shard_index = [i for i in range(shard_size)]
 
-    for client_index in range(num_total_clients):
-        selected_shard_index = np.random.choice(a=shard_index, size=2, replace=False)
-        for i in selected_shard_index:
-            dict_client[client_index] = x_shards[i], y_shards[i]
+#     for client_index in range(num_total_clients):
+#         selected_shard_index = np.random.choice(a=shard_index, size=2, replace=False)
+#         for i in selected_shard_index:
+#             dict_client[client_index] = x_shards[i], y_shards[i]
 
-    print('Number of items in client 33: ', len(dict_client[33]))
+#     print('Number of items in client 33: ', len(dict_client[33]))
 
 def load_data(partition_id: int, num_partitions: int, batch_size: int, device):
     """Load partition MNIST data."""
     # Only initialize `FederatedDataset` once
     global fds
     if fds is None:
-        partitioner = IidPartitioner(num_partitions=num_partitions)
+        partitioner = PathologicalPartitioner(num_partitions=200, partition_by="label", class_assignment_mode="deterministic", num_classes_per_partition=2)
+        
+        # partitioner = ShardPartitioner(num_partitions=200, partition_by="label", num_shards_per_partition=2, 
+        #                                shuffle=True, keep_incomplete_shard=True, shard_size=300)
         fds = FederatedDataset(
             dataset="ylecun/mnist",
             partitioners={"train": partitioner},
@@ -93,8 +105,6 @@ def load_data(partition_id: int, num_partitions: int, batch_size: int, device):
     partition_train_test = partition.train_test_split(test_size=0.2, seed=42)
     # Construct dataloaders
     partition_train_test = partition_train_test.with_transform(apply_transforms)
-
-    sort_data(partition_train_test, device)
 
     trainloader = DataLoader(
         partition_train_test["train"], batch_size=batch_size, shuffle=True
