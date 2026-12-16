@@ -1,5 +1,4 @@
 """pytorchexample: A Flower / PyTorch app."""
-# debug flwr
 # import debugpy
 # debugpy.listen(5678)
 # print("Waiting for debugger to attach on port 5678...")
@@ -8,7 +7,6 @@ import torch
 from flwr.app import ArrayRecord, ConfigRecord, Context, MetricRecord
 from flwr.serverapp import Grid, ServerApp
 from flwr.serverapp.strategy import FedAvg
-
 from mnistcnnnoniid.task import Net, load_centralized_dataset, test
 
 # Create ServerApp
@@ -17,6 +15,7 @@ app = ServerApp()
 
 @app.main()
 def main(grid: Grid, context: Context) -> None:
+
     """Main entry point for the ServerApp."""
     device = torch.device(torch.accelerator.current_accelerator()
                         .type if torch.accelerator.is_available() else 'cpu')
