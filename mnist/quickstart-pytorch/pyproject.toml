@@ -28,10 +28,10 @@ clientapp = "mnistcnnnoniid.client_app:app"
 
 [tool.flwr.app.config]
 num-server-rounds = 3
-fraction-evaluate = 0.30
-fraction-train = 0.5
+fraction-evaluate = 0.20
+fraction-train = 0.8
 local-epochs = 3
 learning-rate = 0.2
 batch-size = 2
-save-model = false
+save-model = true
 num-partitions = 600
