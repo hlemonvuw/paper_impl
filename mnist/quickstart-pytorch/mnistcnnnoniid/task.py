@@ -3,7 +3,7 @@ import os
 # try with dotenv
 from dotenv import load_dotenv
 load_dotenv()
-
+import ray
 # if os.getenv("DEBUG_RAY_WORKERS") == "1":
 #     import debugpy
 #     debugpy.connect(5678)
@@ -103,6 +103,8 @@ def load_data(partition_id: int, num_partitions: int, batch_size: int, device):
     partition = fds.load_partition(partition_id)
     # Divide data on each node: 80% train, 20% test
     partition_train_test = partition.train_test_split(test_size=0.2, seed=42)
+   
+    breakpoint()
     # Construct dataloaders
     partition_train_test = partition_train_test.with_transform(apply_transforms)
 
