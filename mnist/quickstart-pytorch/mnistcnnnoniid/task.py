@@ -60,9 +60,6 @@ history = {
     "test_acc": []
 }
 
-def get_history() -> dict:
-    return history
-
 def apply_transforms(batch):
     """Apply transforms to the partition from FederatedDataset."""
     batch["image"] = [pytorch_transforms(img) for img in batch["image"]]
@@ -107,19 +104,31 @@ def load_centralized_dataset():
 
 
 def save_incremental_history(updated_history, filename="training_history.json"):
+    
     if os.path.exists(filename):
         with open(filename, 'r') as f:
-            combine_history  = json.load(f)
+            if f is not None:
+                combine_history = json.load(f)
+            else:
+                print("history file empty.")
+            f.close()
     else:
         combine_history = {key: [] for key in updated_history.keys()}
-
+    
     for key in updated_history:
         if key in combine_history:
             combine_history[key].extend(updated_history[key])
         else:
             combine_history[key] = updated_history[key]
-    with open(filename, 'w') as jpfile:
-        json.dump(updated_history, jpfile, indent=4)
+    
+    # close and re-open for writing
+    try:
+        with open(filename, 'w') as f:
+            json.dump(combine_history, f, indent=4)
+            f.close()
+    except Exception as ex:
+        print("Failed to write metric history to file.")
+
 
 def train(net, trainloader, epochs, lr, device):
     """Train the model on the training set."""
@@ -151,6 +160,7 @@ def train(net, trainloader, epochs, lr, device):
     accuracy = 100 * (correct / total)
     avg_trainloss = running_loss / (epochs * len(trainloader))
 
+    print(f"DEBUG: Dictionary content before saving: {history}")
     history["train_loss"].append(avg_trainloss)
     history["train_acc"].append(accuracy)
 
