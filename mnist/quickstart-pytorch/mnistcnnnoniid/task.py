@@ -60,9 +60,6 @@ history = {
     "test_acc": []
 }
 
-def get_history() -> dict:
-    return history
-
 def apply_transforms(batch):
     """Apply transforms to the partition from FederatedDataset."""
     batch["image"] = [pytorch_transforms(img) for img in batch["image"]]
@@ -106,6 +103,33 @@ def load_centralized_dataset():
     return DataLoader(dataset, batch_size=128)
 
 
+def save_incremental_history(updated_history, filename="training_history.json"):
+    
+    if os.path.exists(filename):
+        with open(filename, 'r') as f:
+            if f is not None:
+                combine_history = json.load(f)
+            else:
+                print("history file empty.")
+            f.close()
+    else:
+        combine_history = {key: [] for key in updated_history.keys()}
+    
+    for key in updated_history:
+        if key in combine_history:
+            combine_history[key].extend(updated_history[key])
+        else:
+            combine_history[key] = updated_history[key]
+    
+    # close and re-open for writing
+    try:
+        with open(filename, 'w') as f:
+            json.dump(combine_history, f, indent=4)
+            f.close()
+    except Exception as ex:
+        print("Failed to write metric history to file.")
+
+
 def train(net, trainloader, epochs, lr, device):
     """Train the model on the training set."""
     net.to(device)  # move model to GPU if available
@@ -133,16 +157,15 @@ def train(net, trainloader, epochs, lr, device):
             _, predicted = torch.max(outputs.data, 1)
             correct += (predicted == labels).sum().item()
     
-    accuracy = 100 * correct / total
+    accuracy = 100 * (correct / total)
     avg_trainloss = running_loss / (epochs * len(trainloader))
 
+    print(f"DEBUG: Dictionary content before saving: {history}")
     history["train_loss"].append(avg_trainloss)
     history["train_acc"].append(accuracy)
 
     # saving to file is best practice as we could stop training at 50 rounds and fail
-    with open(history_file, 'w') as f:
-        json.dump(history, f)
-    print(f"\nHistory saved to {history_file}")
+    save_incremental_history(history, filename='training_history.json')
 
     return avg_trainloss
 
@@ -152,8 +175,8 @@ def test(net, testloader, device):
     net.to(device)
     net.eval()
     criterion = torch.nn.CrossEntropyLoss()
-    val_correct, val_total = 0, 0
-    correct, loss, total = 0, 0.0, 0
+    eval_correct = 0
+    loss = 0.0
     with torch.no_grad():
         for batch in testloader:
             images = batch["image"].to(device)
@@ -161,20 +184,17 @@ def test(net, testloader, device):
             outputs = net(images)
             loss += criterion(outputs, labels).item()
             _, predicted = torch.max(outputs.data, 1)
-            val_total += labels.size(0)
-            val_correct += (predicted == labels).sum().item()
+            eval_correct += (predicted == labels).sum().item()
 
-    accuracy = correct / len(testloader.dataset)
-    loss = loss / len(testloader)
+    eval_correct  /= len(testloader.dataset)
+    loss /= len(testloader)
 
-    history["test_loss"].append(accuracy)
+    history["test_loss"].append(eval_correct)
     history["test_acc"].append(loss)
 
-    with open(history_file, 'w') as f:
-        json.dump(history, f)
-    print(f"\nHistory saved to {history_file}")
+    save_incremental_history(history, filename='training_history.json')
 
-    return loss, accuracy
+    return loss, eval_correct
 
 def imshow(img) -> None:
     """
