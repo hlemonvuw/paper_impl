@@ -8,10 +8,12 @@ from flwr.app import ArrayRecord, ConfigRecord, Context, MetricRecord
 from flwr.serverapp import Grid, ServerApp
 from flwr.serverapp.strategy import FedAvg
 from mnistcnnnoniid.task import Net, load_centralized_dataset, test
+import os 
 
 # Create ServerApp
 app = ServerApp()
 
+HISTORY_FILE = "training_history.json"
 
 @app.main()
 def main(grid: Grid, context: Context) -> None:
@@ -20,6 +22,10 @@ def main(grid: Grid, context: Context) -> None:
     device = torch.device(torch.accelerator.current_accelerator()
                         .type if torch.accelerator.is_available() else 'cpu')
     print(device, 'device detected')
+
+    # start with a clean history per flwr run
+    if os.path.exists(HISTORY_FILE):
+        os.remove(HISTORY_FILE)
 
     # Read run config
     fraction_evaluate: float = context.run_config["fraction-evaluate"]
